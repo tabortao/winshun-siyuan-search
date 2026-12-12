@@ -6,10 +6,10 @@
     "zh": "思源笔记搜索",
     "en": "SiYuan search"
   },
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": {
-    "zh": "输入 sy + 关键词搜思源笔记的块和文档，Enter 在思源里跳到那一块",
-    "en": "Search SiYuan notes with sy + words; Enter jumps to the block in SiYuan"
+    "zh": "输入 siyuan / 思源 + 关键词搜思源笔记的块和文档，Enter 在思源里跳到那一块",
+    "en": "Search SiYuan notes with siyuan / 思源 + words; Enter jumps to the block in SiYuan"
   },
   "author": "tabortao",
   "homepage": "https://github.com/tabortao/winshun-siyuan-search",
@@ -144,7 +144,10 @@
   "commands": [
     {
       "id": "search",
-      "keyword": "sy",
+      "keyword": [
+        "siyuan",
+        "思源"
+      ],
       "title": {
         "zh": "思源笔记",
         "en": "SiYuan notes"
@@ -160,9 +163,19 @@
       },
       "triggers": [
         {
-          "regex": "^sy(?=[一-鿿])[一-鿿\\w\\-_. ]{1,80}$",
+          "regex": "^sy(?:[ 　:：]|[一-鿿])[\\w \\-.:：一-鿿]{0,80}$",
           "minLength": 3,
-          "maxLength": 82
+          "maxLength": 84
+        },
+        {
+          "regex": "^siyuan[一-鿿][\\w \\-.:：一-鿿]{0,80}$",
+          "minLength": 7,
+          "maxLength": 88
+        },
+        {
+          "regex": "^思源[一-鿿][\\w \\-.:：一-鿿]{0,80}$",
+          "minLength": 3,
+          "maxLength": 84
         }
       ],
       "cache": {

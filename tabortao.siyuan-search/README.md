@@ -1,13 +1,16 @@
 # 思源笔记搜索（tabortao.siyuan-search）
 
-在 [Win顺](https://github.com/LingCore/WinShun) 里输入 `sy 关键词`，直接搜索思源笔记（SiYuan）的块与文档；Enter 在思源里跳到那一块。
+在 [Win顺](https://github.com/LingCore/WinShun) 里输入 `siyuan 关键词`（或 `思源 关键词`，老写法 `sy 关键词` 也可以），直接搜索思源笔记（SiYuan）的块与文档；Enter 在思源里跳到那一块。
 
 ## 怎么用
 
 | 输入 | 说明 |
 |---|---|
-| `sy 项目管理` | 关键字触发：`sy` + 空格 + 关键词 |
-| `sy项目管理` | `sy` 紧跟中文时由正则触发，不会抢 `system`、`sys` 这类普通输入 |
+| `siyuan 项目管理` / `思源 项目管理` | 关键字触发：触发词 + 空格 + 关键词 |
+| `siyuan项目管理` / `思源项目管理` | 触发词紧跟中文时由正则触发 |
+| `sy 项目管理` / `sy项目管理` | 老写法，仍然可用 |
+
+`siyuanapi`、`siyuans`、`system`、`sys` 这类输入不会被抢走。
 
 结果列表：标题是命中的块正文，第二行是「文档 · 笔记本 · 更新时间」。
 

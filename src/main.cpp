@@ -1,6 +1,6 @@
 // 思源笔记搜索 —— Win顺 插件（C++，常驻）。
 //
-// 输入 `sy 关键词`（或 `sy关键词`）就在思源笔记里搜索块和文档：
+// 输入 `siyuan 关键词`、`思源关键词`（或 `sy 关键词`）就在思源笔记里搜索块和文档：
 // Enter 在思源里跳到那一块，Ctrl+Enter 复制正文，Shift+Enter 复制块引用。
 //
 // The process speaks the Win顺 resident protocol (JSON-RPC 2.0, one line per
@@ -133,24 +133,33 @@ winshun::Items errorRows(const sy::Error& error)
     return withSetup(std::move(rows));
 }
 
-// `sy 项目管理` → "项目管理"; `sy项目管理` (regex trigger) → "项目管理".
+// The trigger word is not part of the query: `siyuan 项目管理`, `思源项目管理`,
+// `sy项目管理` (regex triggers) → "项目管理". `sy` stays as a private alias.
 std::string keywordOf(const winshun::Query& q)
 {
     const std::string text = winshun::trim(q.text);
     if (q.trigger != "regex")
         return text;
     for (const std::string* body : {&q.raw, &q.text}) {
-        const std::string value = winshun::trim(*body);
+        std::string value = winshun::trim(*body);
         if (value.size() < 2)
             continue;
-        std::string lead = value.substr(0, 2);
-        for (char& ch : lead)
-            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        if (lead != "sy")
-            continue;
-        std::string rest = value.substr(2);
+        std::size_t lead = 0; // bytes of the trigger word
+        if (value.size() >= 6 && value.compare(0, 6, "siyuan") == 0) {
+            lead = 6;
+        } else if (value.size() >= 6 && value.compare(0, 6, "\xE6\x80\x9D\xE6\xBA\x90") == 0) { // 思源 (U+601D U+6E90)
+            lead = 6;
+        } else {
+            std::string head = value.substr(0, 2);
+            for (char& ch : head)
+                ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (head != "sy")
+                continue;
+            lead = 2;
+        }
+        std::string rest = value.substr(lead);
         for (;;) {
-            if (!rest.empty() && (rest.front() == ' ' || rest.front() == '\t' || rest.front() == ':'))
+            if (!rest.empty() && (rest.front() == ' ' || rest.front() == '	' || rest.front() == ':'))
                 rest.erase(0, 1);
             else if (rest.size() >= 3 && static_cast<unsigned char>(rest[0]) == 0xEF
                 && static_cast<unsigned char>(rest[1]) == 0xBC
@@ -314,7 +323,7 @@ protected:
         const winshun::Json& settings = this->settings();
         const std::string keyword = keywordOf(q);
         if (keyword.empty())
-            return {hint("搜索思源笔记：先打关键词", "例如 sy 项目管理、sy 周报")};
+            return {hint("搜索思源笔记：先打关键词", "例如 siyuan 项目管理、思源 周报（sy 也可以）")};
 
         const int limit = limitOf(settings, q.limit);
         sy::Error error;
@@ -528,6 +537,14 @@ private:
         const std::string backend = sy::settingText(settings, "backend");
 
         winshun::Json::Array sections;
+        sections.push_back(node("section", {
+            {"title", winshun::Json("怎么用")},
+            {"children", winshun::Json(winshun::Json::Array {
+                 node("text", {{"id", winshun::Json("usage")},
+                               {"selectable", winshun::Json(true)},
+                               {"text", winshun::Json("触发词：siyuan 项目管理、思源 项目管理；也可以不带空格：siyuan项目管理、思源项目管理。老写法 sy 项目管理、sy项目管理 仍然可用。Enter 在思源里打开，Ctrl+Enter 复制正文，Shift+Enter 复制块引用。")}}),
+             })},
+        }));
         sections.push_back(node("section", {
             {"title", winshun::Json("当前生效")},
             {"subtitle", winshun::Json("插件这次真正用到的地址、token、工作空间和命令行；改了设置点保存后重新探测")},

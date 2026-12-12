@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-12
+
+### Added
+
+- 新增 `siyuan` 与 `思源` 触发词，支持 `siyuan 关键词`、`思源 关键词` 以及不带空格的 `siyuan关键词`、`思源关键词`。
+- 设置窗口增加「怎么用」说明，列出全部触发词与结果行按键。
+
+### Changed
+
+- 清单里的 `keywords` 改为 `siyuan` 与 `思源`；`sy` 不再作为关键字，改为仅在代码里识别的私有别名，与老写法 `sy 关键词`、`sy关键词` 保持兼容。
+- 插件描述与各处文档统一改为新的触发词。
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
@@ -47,5 +59,6 @@
 
 - 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。
 
-[Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.1
 [0.3.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.0

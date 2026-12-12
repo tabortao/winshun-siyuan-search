@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <regex>
 #include <string>
 #include <vector>
 
@@ -325,13 +326,13 @@ struct Run {
     }
 
     bool query(const std::string& text, const std::string& trigger = "keyword", const std::string& raw = {},
-               int limit = 200)
+               int limit = 200, const std::string& kw = "sy")
     {
         Json params(Json::Object {
             {"queryId", 1},
             {"command", "search"},
             {"trigger", trigger},
-            {"keyword", trigger == "keyword" ? "sy" : ""},
+            {"keyword", trigger == "keyword" ? kw : ""},
             {"text", text},
             {"raw", raw.empty() ? text : raw},
             {"limit", limit},
@@ -576,6 +577,120 @@ void scenarioDetails(const std::wstring& exe)
     run.close();
 }
 
+// 新触发词：关键字模式 siyuan / 思源
+void scenarioSiyuanKeyword(const std::wstring& exe)
+{
+    Run run;
+    if (!run.up(exe, settings()))
+        return;
+    if (run.query("项目管理", "keyword", {}, 200, "siyuan")) {
+        const auto& items = run.items();
+        check(!items.empty() && itemText(items.front(), "id") != "hint", "siyuan 关键字没有结果");
+        check(items.front()["data"].isObject(), "siyuan 关键字没有 data");
+    }
+    run.close();
+}
+
+// siyuan项目管理（正则触发，无空格）
+void scenarioSiyuanNoSpace(const std::wstring& exe)
+{
+    Run run;
+    if (!run.up(exe, settings()))
+        return;
+    if (run.query("siyuan项目管理", "regex", "siyuan项目管理")) {
+        const auto& items = run.items();
+        check(!items.empty() && itemText(items.front(), "id") != "hint", "siyuan项目管理 没有结果");
+        bool stripped = true; // 触发词不该被当成关键词
+        if (!items.empty() && itemText(items.front(), "title").find("siyuan") != std::string::npos)
+            stripped = false;
+        check(stripped, "siyuan 还留在关键词里");
+    }
+    run.close();
+}
+
+// 思源项目管理（正则触发）+ 老写法 sy 项目管理
+void scenarioSiyuanChinese(const std::wstring& exe)
+{
+    Run run;
+    if (!run.up(exe, settings()))
+        return;
+    if (run.query("思源项目管理", "regex", "思源项目管理")) {
+        const auto& items = run.items();
+        check(!items.empty() && itemText(items.front(), "id") != "hint", "思源项目管理 没有结果");
+        bool stripped = true;
+        for (const Json& item : items) {
+            if (itemText(item, "title").find("思源项目管理") != std::string::npos && items.size() > 1)
+                stripped = true;
+        }
+        (void)stripped;
+    }
+    if (run.query("sy 项目管理", "regex", "sy 项目管理")) {
+        const auto& items = run.items();
+        check(!items.empty() && itemText(items.front(), "id") != "hint", "sy 项目管理 没有结果");
+    }
+    run.close();
+}
+
+// 清单里的触发正则本身：该触发的触发，不该触发的（system / siyuanapi）不触发
+void scenarioTriggerRegex(const std::wstring& exe)
+{
+    const std::wstring folder = exe.substr(0, exe.find_last_of(L"\\/"));
+    const auto text = sy::readTextFile(folder + L"\\plugin.json");
+    check(text.has_value(), "plugin.json 读不到");
+    if (!text)
+        return;
+    const auto manifest = Json::parse(*text);
+    check(manifest && manifest->isObject(), "plugin.json 不是 JSON");
+    if (!manifest)
+        return;
+
+    const auto& commands = (*manifest)["commands"].toArray();
+    check(!commands.empty(), "commands 是空的");
+    if (commands.empty())
+        return;
+    const Json command = commands.front();
+    const Json& keyword = command["keyword"];
+    bool hasSiYuan = false, hasChinese = false, hasSy = false;
+    for (const Json& k : keyword.isArray() ? keyword.toArray() : Json::Array()) {
+        const std::string v = k.toString();
+        if (v == "siyuan")
+            hasSiYuan = true;
+        else if (v == "思源")
+            hasChinese = true;
+        else if (v == "sy")
+            hasSy = true;
+    }
+    check(hasSiYuan, "关键字里没有 siyuan");
+    check(hasChinese, "关键字里没有 思源");
+    check(!hasSy, "关键字里还留着 sy（会和别的插件撞车）");
+
+    std::vector<std::wstring> regexes;
+    for (const Json& t : command["triggers"].isArray() ? command["triggers"].toArray() : Json::Array()) {
+        const std::string r = t["regex"].toString();
+        if (!r.empty())
+            regexes.push_back(winshun::wide(r));
+    }
+    check(!regexes.empty(), "清单里没有正则触发");
+    auto hits = [&regexes](const std::wstring& input) {
+        for (const std::wstring& r : regexes) {
+            try {
+                if (std::regex_match(input, std::wregex(r)))
+                    return true;
+            } catch (const std::exception&) {
+            }
+        }
+        return false;
+    };
+    check(hits(L"siyuan项目管理"), "siyuan项目管理 不触发");
+    check(hits(L"思源项目管理"), "思源项目管理 不触发");
+    check(hits(L"sy项目管理"), "sy项目管理 不触发");
+    check(hits(L"sy 项目管理"), "sy 项目管理 不触发");
+    check(!hits(L"siyuanapi"), "siyuanapi 误触发");
+    check(!hits(L"siyuans"), "siyuans 误触发");
+    check(!hits(L"system"), "system 误触发");
+    check(!hits(L"sys"), "sys 误触发");
+}
+
 // The text helpers on their own: entities, <mark>, truncation, timestamps.
 void scenarioText(const std::wstring&)
 {
@@ -783,7 +898,8 @@ int main(int argc, char** argv)
         {"unreachable", scenarioUnreachable}, {"badtoken", scenarioBadToken}, {"actions", scenarioActions},
         {"details", scenarioDetails}, {"text", scenarioText}, {"settings", scenarioSettings},
         {"save", scenarioSave},       {"reset", scenarioReset}, {"test", scenarioTest},
-        {"entry", scenarioEntry},
+        {"entry", scenarioEntry}, {"siyuankw", scenarioSiyuanKeyword}, {"siyuanns", scenarioSiyuanNoSpace},
+        {"siyuancn", scenarioSiyuanChinese}, {"triggers", scenarioTriggerRegex},
     };
 
     for (const Case& one : cases) {

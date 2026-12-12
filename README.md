@@ -1,12 +1,12 @@
 # 思源笔记搜索 · Win顺 插件
 
-在 Win顺 里打 `sy 关键词`，直接搜思源笔记（SiYuan）的块和文档；Enter 在思源里跳到那一块，Ctrl+Enter 复制正文，Shift+Enter 复制块引用，结果右侧能看到全文，另有一个可保存、可测试连接的设置窗口。
+在 Win顺 里打 `siyuan 关键词`（或 `思源 关键词`，老写法 `sy 关键词` 也行），直接搜思源笔记（SiYuan）的块和文档；Enter 在思源里跳到那一块，Ctrl+Enter 复制正文，Shift+Enter 复制块引用，结果右侧能看到全文，另有一个可保存、可测试连接的设置窗口。
 
 C++17 写的原生 exe（零第三方依赖），按 Win顺 官方插件机制实现：插件文件夹 + `plugin.json` + stdin/stdout 的 JSON-RPC。
 
 ## 功能
 
-- **两种触发**：`sy 项目管理`（关键字 + 空格），或 `sy项目管理`（`sy` 紧跟中文时由正则触发，不抢 `system`、`sys` 这类输入）
+- **触发词**：`siyuan 项目管理` / `思源 项目管理`（关键字 + 空格），或 `siyuan项目管理` / `思源项目管理`（触发词紧跟中文时由正则命中）；`sy 项目管理`、`sy项目管理` 作为老写法保留，`siyuanapi`、`system`、`sys` 这类输入不会被抢走
 - **两条搜索路径**：思源内核 API `POST /api/search/fullTextSearchBlock` 为主，`siyuan.exe search` 读库为后备（思源没开也能搜）
 - **自动探测**：内核端口（`port.json` + 6806）、token（`conf.json`）、工作空间、`siyuan.exe` 路径，探到一次不再反复问
 - **设置窗口**：看当前生效的地址与来源、改六个配置项、一键重置为自动、测试 API / 命令行哪条通和耗时
@@ -18,7 +18,7 @@ C++17 写的原生 exe（零第三方依赖），按 Win顺 官方插件机制�
 1. 把 `tabortao.siyuan-search\`（`plugin.json` + `siyuan-search.exe`）复制到 `%LOCALAPPDATA%\WinShun\plugins\tabortao.siyuan-search\`；
    或 `"%ProgramFiles%\WinShun\bin\ws.exe" plugin install "D:\Code\C\winshun-siyuan-search\tabortao.siyuan-search"`。
 2. Win顺 → **设置 › 插件 › 已安装** → 打开「思源笔记搜索」的开关 → 确认 `network`、`processes`、`ui`、`files:read` 四条权限。
-3. 搜索框里打 `sy 关键词`，或直接打开插件卡片上的「设置」按钮。
+3. 搜索框里打 `siyuan 关键词`（或 `思源 关键词`、`sy 关键词`），或直接打开插件卡片上的「设置」按钮。
 
 从源码构建：
 
