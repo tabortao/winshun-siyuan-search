@@ -30,6 +30,7 @@ Makefile
 *.vcxproj
 *.vcxproj.*
 *.vcproj
+%SystemDrive%/
 
 # 二进制：只认列表——插件发布产物不随源码走
 *.exe
