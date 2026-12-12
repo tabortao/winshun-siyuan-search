@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/LingCore/WinShun-plugins/main/schema/plugin.schema.json",
+  "title": "Win顺 plugin.json",
+  "description": "Win顺 插件的 manifest。规则以 Win顺 源码的 src/plugin/Manifest.cpp 为准；这份只用来在编辑器里补全和提示。未知字段会被 Win顺 忽略。",
+  "type": "object",
+  "required": ["manifest", "id", "name", "version", "commands"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "manifest": {"description": "架构版本，现在是 1", "const": 1},
+    "id": {"description": "作者.名字，只许小写字母、数字、点、连字符、下划线；和文件夹名一致", "type": "string", "pattern": "^[a-z0-9_-]([a-z0-9._-]*[a-z0-9_-])?$", "maxLength": 64},
+    "name": {"$ref": "#/$defs/text"},
+    "version": {"description": "如 1.2.0；本仓库要求三段", "type": "string", "pattern": "^\\d+(\\.\\d+)*([-+][0-9A-Za-z.-]+)?$"},
+    "description": {"$ref": "#/$defs/text"},
+    "author": {"type": "string"},
+    "homepage": {"type": "string", "format": "uri"},
+    "license": {"description": "许可证，如 MIT（本仓库要求写）", "type": "string"},
+    "icon": {"description": "插件文件夹里的 PNG / JPG / ICO，不支持 SVG", "type": "string", "pattern": "^(?!.*\\.[sS][vV][gG]$)[^/\\\\:][^:]*$"},
+    "minWinShun": {"description": "低于它不启用，如 0.12.0", "type": "string", "pattern": "^\\d+(\\.\\d+)*([-+][0-9A-Za-z.-]+)?$"},
+    "runtime": {"$ref": "#/$defs/runtime"},
+    "permissions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/permission"},
+          {
+            "description": "带范围的权限，如 {\"files:read\": [\"%LOCALAPPDATA%\\\\…\"]}",
+            "type": "object",
+            "propertyNames": {"$ref": "#/$defs/permission"},
+            "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}
+          }
+        ]
+      }
+    },
+    "commands": {"type": "array", "items": {"$ref": "#/$defs/command"}},
+    "webSearch": {"description": "官方网页搜索插件的宿主能力，网站在插件设置中管理", "type": "boolean"},
+    "translate": {"description": "翻译用的命令：写 commands 里一个命令的 id，这个命令要由插件自己的程序回答（不能有 run，不能是零代码命令）；schema 只能查类型，id 对不对由 tools/check.py 查", "type": "string", "minLength": 1},
+    "settings": {"type": "array", "items": {"$ref": "#/$defs/setting"}},
+    "trayMenu": {"$ref": "#/$defs/text"},
+    "pictures": {"type": "array", "items": {"enum": ["pin", "edit"]}, "uniqueItems": true},
+    "settingsWindow": {"type": "boolean"},
+    "systemSwitches": {"type": "boolean"},
+    "ai": {
+      "description": "允许命令成为 AI 的工具（用户还要在设置里打开）",
+      "type": "object",
+      "properties": {"expose": {"type": "boolean"}}
+    }
+  },
+  "allOf": [
+    {
+      "if": {"required": ["webSearch"], "properties": {"webSearch": {"const": true}}},
+      "then": {"properties": {"id": {"const": "winshun.web"}, "commands": {"maxItems": 0}}, "not": {"required": ["runtime"]}},
+      "else": {"properties": {"commands": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"commands": {"contains": {"required": ["contentSearch"], "properties": {"contentSearch": {"const": true}}}}}},
+      "then": {"required": ["runtime"]}
+    }
+  ],
+  "$defs": {
+    "text": {
+      "description": "字符串，或 {\"zh\": …, \"en\": …} 按界面语言取",
+      "oneOf": [
+        {"type": "string"},
+        {"type": "object", "properties": {"zh": {"type": "string"}, "en": {"type": "string"}}, "anyOf": [{"required": ["zh"]}, {"required": ["en"]}]}
+      ]
+    },
+    "permission": {
+      "enum": ["files:write", "processes", "clipboard:read", "clipboard:write", "ui", "network", "winshun:search", "winshun:open", "winshun:history", "winshun:content", "files:read", "notifications", "network:listen", "system:settings", "elevated"]
+    },
+    "relativePath": {
+      "description": "插件文件夹里的相对路径，不能出界",
+      "type": "string",
+      "pattern": "^(?![/\\\\])(?!.*:)(?!(.*[/\\\\])?\\.\\.([/\\\\]|$)).+$"
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["mode", "program"],
+      "dependentRequired": {"qt": ["qtVersion"], "qtVersion": ["qt"]},
+      "properties": {
+        "mode": {"enum": ["once", "resident"]},
+        "program": {"description": "解释器或包内 exe 相对路径；社区原生包在插件库中标记为未审核", "anyOf": [{"enum": ["python", "pwsh", "powershell", "node"]}, {"type": "string", "pattern": "^(?![\\\\/])(?!.*(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$))(?!.*:).+\\.[eE][xX][eE]$"}]},
+        "qt": {"const": "host", "description": "显式共享宿主 Qt；仅普通权限 MSVC x64 原生插件"},
+        "qtVersion": {"type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+(?:\\.[0-9]+)?$", "description": "Qt 主次版本必须匹配，第三段为最低补丁版本"},
+        "script": {"description": "入口脚本，默认 main.py / main.ps1 / main.js", "$ref": "#/$defs/relativePath"},
+        "args": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+        "cwd": {"$ref": "#/$defs/relativePath"},
+        "env": {"type": "object", "propertyNames": {"not": {"pattern": "^[wW][sS]_"}}, "additionalProperties": {"type": "string"}},
+        "encoding": {"enum": ["utf-8", "oem"]},
+        "timeoutMs": {"type": "number", "minimum": 100, "maximum": 10000},
+        "debounceMs": {"type": "number", "minimum": 0, "maximum": 2000},
+        "idleExitSec": {"type": "number", "minimum": 0, "maximum": 86400},
+        "start": {"enum": ["lazy", "eager"]},
+        "memoryMB": {"type": "number", "minimum": 64, "maximum": 2048},
+        "sandbox": {"enum": ["normal", "strict"]}
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"description": "命令 id，插件内唯一", "type": "string", "pattern": "^[a-z0-9._-]+$"},
+        "title": {"$ref": "#/$defs/text"},
+        "description": {"$ref": "#/$defs/text"},
+        "hint": {"$ref": "#/$defs/text"},
+        "icon": {"description": "icon.png（文件夹里的 PNG/JPG/ICO）、ext:pdf、file:路径、app:AUMID、glyph:U+E8E5、color:#ff8800、data:image/png;base64,…、site:https://…；不支持 SVG", "type": "string", "not": {"pattern": "\\.[sS][vV][gG]$"}},
+        "keyword": {
+          "description": "输入关键字 + 空格进入关键字模式；不能含空格和引号",
+          "oneOf": [{"$ref": "#/$defs/keyword"}, {"type": "array", "items": {"$ref": "#/$defs/keyword"}}]
+        },
+        "triggers": {"type": "array", "items": {"$ref": "#/$defs/trigger"}},
+        "mode": {"enum": ["list", "instant"]},
+        "contentSearch": {"description": "由插件进程提供内容搜索结果", "type": "boolean"},
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {"id": {"type": "string", "minLength": 1}, "title": {"$ref": "#/$defs/text"}, "key": {"type": "string"}}
+          }
+        },
+        "run": {"$ref": "#/$defs/run"},
+        "cache": {"oneOf": [{"type": "object", "properties": {"seconds": {"type": "number", "minimum": 0, "maximum": 86400}}}, {"type": "number"}]},
+        "trayMenu": {"$ref": "#/$defs/text"},
+    "pictures": {"type": "array", "items": {"enum": ["pin", "edit"]}, "uniqueItems": true},
+    "settingsWindow": {"type": "boolean"},
+    "systemSwitches": {"type": "boolean"},
+    "ai": {
+          "type": "object",
+          "properties": {"description": {"type": "string"}, "parameters": {"type": "object"}}
+        }
+      }
+    },
+    "keyword": {"type": "string", "pattern": "^[^\\s\"]+$"},
+    "trigger": {
+      "type": "object",
+      "oneOf": [
+        {"required": ["regex"], "properties": {"regex": {"type": "string", "format": "regex"}, "minLength": {"type": "number"}, "maxLength": {"type": "number"}}},
+        {"required": ["push"], "properties": {"push": {"type": "object", "properties": {"minLength": {"type": "number"}, "maxLength": {"type": "number"}, "maxItems": {"type": "number", "maximum": 3}}}}},
+        {"required": ["files"], "properties": {"files": {"type": "object", "properties": {"kind": {"enum": ["file", "folder", "any"]}, "extensions": {"type": "array", "items": {"type": "string"}}, "max": {"type": "number"}}}}},
+        {"required": ["clipboard"], "properties": {"clipboard": {"type": "object", "properties": {"regex": {"type": "string", "format": "regex"}}}}}
+      ]
+    },
+    "run": {
+      "description": "零代码：下面五种里选一种",
+      "type": "object",
+      "oneOf": [
+        {"required": ["url"], "properties": {"url": {"type": "string", "description": "%s 是输入的文字"}, "home": {"type": "string"}}},
+        {"required": ["program"], "properties": {"program": {"type": "string", "minLength": 1}, "args": {"type": "string"}, "cwd": {"type": "string"},
+                                                  "suggest": {"description": "files、folders 或 paths；写了 suggest，args 里就要有 %s，选中的路径填在那里", "enum": ["files", "folders", "paths"]}},
+         "if": {"required": ["suggest"]}, "then": {"required": ["args"], "properties": {"args": {"pattern": "%s"}}}},
+        {"required": ["folder"], "properties": {"folder": {"type": "string", "minLength": 1}}},
+        {"required": ["search"], "properties": {"search": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"query": {"type": "string"}, "scope": {"enum": ["all", "files", "folders", "content"]}}}]}}},
+        {"required": ["items"], "properties": {"items": {"type": "array", "items": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}}}}
+      ]
+    },
+    "setting": {
+      "type": "object",
+      "required": ["key", "type"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "type": {"enum": ["text", "password", "bool", "number", "choice", "folder", "file", "hotkey"]},
+        "title": {"$ref": "#/$defs/text"},
+        "hint": {"$ref": "#/$defs/text"},
+        "default": {},
+        "options": {"type": "array"}
+      }
+    }
+  },
+  "allOf": [{"if": {"required": ["runtime"], "properties": {"runtime": {"required": ["program"], "properties": {"program": {"enum": ["WinShunBookmarks.exe", "WinShunBreak.exe", "WinShunCapture.exe", "WinShunLocalSend.exe", "WinShunSemantic.exe", "WinShunTranslate.exe"]}}}}}, "then": {"properties": {"id": {"enum": ["winshun.bookmarks", "winshun.break", "winshun.capture", "winshun.localsend", "winshun.semantic", "winshun.translate"]}}}}]
+}

@@ -1,0 +1,48 @@
+# 变更日志
+
+本文件按 [Keep a Changelog 中文版](https://keepachangelog.com/zh-CN/1.1.0/) 组织，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)：不兼容的改动升 MAJOR，新增功能升 MINOR，问题修复升 PATCH。
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- 插件设置窗口：清单声明 `settingsWindow` 后，插件卡片多一个「设置」按钮，打开由 Win顺 主程序渲染的原生窗口，可读写六个配置项（搜索方式、思源地址、token、工作空间、siyuan.exe、最多结果数）。
+- 设置窗口显示当前生效的地址、token 来源（设置项或 `conf.json`）、工作空间与命令行路径，并提供「重置为自动」与「测试连接」（分别报告内核 API 与命令行的可用性和耗时）。
+- 结果列表末尾增加「设置」一行，任意结果行的右键菜单增加「设置」，都能直接打开设置窗口。
+- 项目结构整理：用户与开发文档归入 `docs/`，补充 `LICENSE`、`.gitignore` 与本变更日志。
+
+### Changed
+
+- 配置项 `token` 的类型由 `password` 改为 `text`：Win顺 的 `updateSettings` 不允许写回 `password` 类型，改后设置窗口才能保存 token。
+- 结果行数上限以外的行为不变：搜索仍以思源内核 API 为主路径、`siyuan.exe search` 为后备。
+
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- 以 C++17 重写整插件（常驻 exe，实现 Win顺 的 stdin/stdout JSON-RPC 协议），零第三方依赖，只链接系统 `WINHTTP`、`WS2_32`。
+- 思源连接自动探测：端口（`port.json` 中进程存活的端口，其次 6806，先做 TCP 连通检查）、token（工作空间 `conf/conf.json`）、工作空间（`workspace.json`）、`siyuan.exe` 路径。
+- 命令行后备：内核不可用时改用 `siyuan.exe search … -f json`，思源未运行也能搜。
+- 结果按键：Enter 打开 `siyuan://blocks/<id>`、Ctrl+Enter 复制正文、Shift+Enter 复制块引用；内容详情面板显示文档、路径与全文。
+- 明确的失败提示：空关键词、无结果、连不上内核、token 无效各有说明行，并提供跳转插件设置的入口。
+- 协议验证工具 `protocol-test`，按宿主真实管道运行插件。
+
+### Changed
+
+- 插件 id 与作者改为 `tabortao` / `tabortao.siyuan-search`，插件文件夹、清单、exe 版本信息与安装目录同步改名。
+
+### Removed
+
+- 删除 Python 实现及其 SDK 副本（`legacy/python`），项目内不再保留任何 `.py`。
+
+## [0.1.0] - 2026-12-12
+
+### Added
+
+- 初版插件：在 Win顺 中输入 `sy 关键词` 搜索思源笔记，支持关键字触发与 `sy中文` 正则触发，结果可打开、复制正文与块引用。
+
+### Removed
+
+- 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。

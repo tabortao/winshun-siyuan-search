@@ -1,0 +1,210 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LingCore/WinShun-plugins/main/schema/plugin.schema.json",
+  "manifest": 1,
+  "id": "tabortao.siyuan-search",
+  "name": {
+    "zh": "思源笔记搜索",
+    "en": "SiYuan search"
+  },
+  "version": "0.3.0",
+  "description": {
+    "zh": "输入 sy + 关键词搜思源笔记的块和文档，Enter 在思源里跳到那一块",
+    "en": "Search SiYuan notes with sy + words; Enter jumps to the block in SiYuan"
+  },
+  "author": "tabortao",
+  "homepage": "https://github.com/tabortao/winshun-siyuan-search",
+  "license": "MIT",
+  "minWinShun": "0.25.0",
+  "runtime": {
+    "mode": "resident",
+    "program": "siyuan-search.exe",
+    "debounceMs": 150,
+    "timeoutMs": 3000,
+    "idleExitSec": 600,
+    "memoryMB": 256,
+    "sandbox": "normal"
+  },
+  "permissions": [
+    "network",
+    "processes",
+    "ui",
+    {
+      "files:read": [
+        "%USERPROFILE%\\.config\\siyuan\\*",
+        "%USERPROFILE%\\SiYuan\\conf\\conf.json"
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "backend",
+      "type": "choice",
+      "title": {
+        "zh": "搜索方式",
+        "en": "Search via"
+      },
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "title": {
+            "zh": "自动（API 优先，命令行后备）",
+            "en": "Auto (API first, CLI fallback)"
+          }
+        },
+        {
+          "value": "api",
+          "title": {
+            "zh": "思源内核 API",
+            "en": "Kernel API"
+          }
+        },
+        {
+          "value": "cli",
+          "title": {
+            "zh": "siyuan 命令行",
+            "en": "siyuan CLI"
+          }
+        }
+      ],
+      "hint": {
+        "zh": "自动：先连内核接口，连不上再用 siyuan.exe 直接读数据库（思源关着也能搜）",
+        "en": "Auto: kernel API first, then siyuan.exe reading the workspace directly (works with SiYuan closed)"
+      }
+    },
+    {
+      "key": "apiUrl",
+      "type": "text",
+      "title": {
+        "zh": "思源内核地址",
+        "en": "Kernel address"
+      },
+      "default": "",
+      "hint": {
+        "zh": "留空自动探测（读 ~/.config/siyuan/port.json，再试 6806）；思源端口不是 6806 时可填 http://127.0.0.1:8263",
+        "en": "Empty auto-detects from ~/.config/siyuan/port.json, then 6806; set http://127.0.0.1:8263 if your port differs"
+      }
+    },
+    {
+      "key": "token",
+      "type": "text",
+      "title": {
+        "zh": "API token",
+        "en": "API token"
+      },
+      "default": "",
+      "hint": {
+        "zh": "留空则从工作空间的 conf/conf.json 读；思源 › 设置 › 关于 › API token 里也有",
+        "en": "Empty reads it from the workspace conf/conf.json; also under SiYuan › Settings › About"
+      }
+    },
+    {
+      "key": "workspace",
+      "type": "text",
+      "title": {
+        "zh": "工作空间路径",
+        "en": "Workspace path"
+      },
+      "default": "",
+      "hint": {
+        "zh": "命令行后备时用；留空自动探测（~/.config/siyuan/workspace.json）。例如 F:\\SiYuan",
+        "en": "Used by the CLI fallback; empty auto-detects (~/.config/siyuan/workspace.json), e.g. F:\\SiYuan"
+      }
+    },
+    {
+      "key": "cliPath",
+      "type": "text",
+      "title": {
+        "zh": "siyuan.exe 路径",
+        "en": "siyuan.exe path"
+      },
+      "default": "",
+      "hint": {
+        "zh": "留空自动找 <安装目录>\\resources\\kernel\\siyuan.exe",
+        "en": "Empty looks for <install dir>\\resources\\kernel\\siyuan.exe"
+      }
+    },
+    {
+      "key": "maxResults",
+      "type": "number",
+      "title": {
+        "zh": "最多显示几条",
+        "en": "Results"
+      },
+      "default": 20,
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "unit": {
+        "zh": "条",
+        "en": "rows"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "id": "search",
+      "keyword": "sy",
+      "title": {
+        "zh": "思源笔记",
+        "en": "SiYuan notes"
+      },
+      "description": {
+        "zh": "搜思源笔记的块和文档，Enter 在思源里打开",
+        "en": "Search SiYuan blocks and documents; Enter opens it in SiYuan"
+      },
+      "icon": "ph:notebook",
+      "hint": {
+        "zh": "关键词，例如 项目管理",
+        "en": "words, e.g. projects"
+      },
+      "triggers": [
+        {
+          "regex": "^sy(?=[一-鿿])[一-鿿\\w\\-_. ]{1,80}$",
+          "minLength": 3,
+          "maxLength": 82
+        }
+      ],
+      "cache": {
+        "seconds": 30
+      },
+      "actions": [
+        {
+          "id": "open",
+          "title": {
+            "zh": "打开笔记",
+            "en": "Open note"
+          },
+          "key": "Enter"
+        },
+        {
+          "id": "copy",
+          "title": {
+            "zh": "复制正文",
+            "en": "Copy text"
+          },
+          "key": "Ctrl+Enter"
+        },
+        {
+          "id": "copyref",
+          "title": {
+            "zh": "复制块引用",
+            "en": "Copy block ref"
+          },
+          "key": "Shift+Enter"
+        },
+        {
+          "id": "settings",
+          "title": {
+            "zh": "设置",
+            "en": "Settings"
+          }
+        }
+      ],
+      "ai": {
+        "description": "Search the user's SiYuan (思源笔记) notes for blocks and documents matching the words. Each item is one matching block; its title is the block text and its subtitle says which document and notebook it is in. Open the note in SiYuan with the open action."
+      }
+    }
+  ],
+  "settingsWindow": true
+}
