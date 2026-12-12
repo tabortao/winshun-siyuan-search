@@ -3,9 +3,9 @@
 `tabortao.siyuan-search` 0.3.0 —— 在 Win顺 里输入 `sy 关键词` 搜索思源笔记（SiYuan）的块与文档，Enter 在思源里跳到那一块。
 
 - 包名：`tabortao.siyuan-search-0.3.0.wsplugin`
-- 包大小：228,594 字节
-- SHA256：`9a8c492407e4e67021a812fd5347315b4ccc8fb188fd1f6e373d09f67a463ef5`
-- 运行环境：Windows x64，Win顺 ≥ 0.25.0；插件内含未审核的原生 exe（`siyuan-search.exe`，C++17，仅依赖 WINHTTP / KERNEL32 / WS2_32）
+- 包大小：230,304 字节
+- SHA256：`13766ac7812af15c24235224e5f75787ddf3e5e5ee3873b9078d5d84a2d5c36c`
+- 运行环境：Windows x64，Win顺 ≥ 0.25.0；包内含 plugin.json、siyuan-search.exe 与 README.md；含未审核的原生 exe（`siyuan-search.exe`，C++17，仅依赖 WINHTTP / KERNEL32 / WS2_32）
 
 ## 新增
 

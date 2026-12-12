@@ -46,3 +46,6 @@
 ### Removed
 
 - 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。
+
+[Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.0
