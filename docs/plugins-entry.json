@@ -1,0 +1,40 @@
+{
+  "id": "tabortao.siyuan-search",
+  "repo": "tabortao/winshun-siyuan-search",
+  "autoUpdate": true,
+  "review": "unreviewed-native",
+  "categories": [
+    "search",
+    "productivity"
+  ],
+  "version": "0.3.0",
+  "url": "https://github.com/tabortao/winshun-siyuan-search/releases/download/v0.3.0/tabortao.siyuan-search-0.3.0.wsplugin",
+  "sha256": "9a8c492407e4e67021a812fd5347315b4ccc8fb188fd1f6e373d09f67a463ef5",
+  "size": 228594,
+  "name": {
+    "zh": "思源笔记搜索",
+    "en": "SiYuan search"
+  },
+  "description": {
+    "zh": "输入 sy + 关键词搜思源笔记的块和文档，Enter 在思源里跳到那一块",
+    "en": "Search SiYuan notes with sy + words; Enter jumps to the block in SiYuan"
+  },
+  "author": "tabortao",
+  "license": "MIT",
+  "homepage": "https://github.com/tabortao/winshun-siyuan-search",
+  "keywords": [
+    "sy"
+  ],
+  "permissions": [
+    "processes",
+    "ui",
+    "network",
+    "files:read"
+  ],
+  "runtime": {
+    "mode": "resident",
+    "program": "siyuan-search.exe"
+  },
+  "minWinShun": "0.25.0",
+  "dateAdded": "2026-12-12T10:14:18Z"
+}
