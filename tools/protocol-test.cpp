@@ -322,6 +322,8 @@ struct Run {
                                   {"capabilities", Json(Json::Object {{"details", true}, {"hostUi", true}})}});
         const auto answer = host.call("initialize", params, 8000);
         check(answer.has_value(), "initialize 没有回答");
+        if (answer)
+            result = *answer;
         return answer.has_value();
     }
 
@@ -691,6 +693,69 @@ void scenarioTriggerRegex(const std::wstring& exe)
     check(!hits(L"sys"), "sys 误触发");
 }
 
+// Only the protocol handshake: initialize then shutdown. Needs no SiYuan,
+// no network, no token — what CI can always run.
+void scenarioProtocol(const std::wstring& exe)
+{
+    Run run;
+    if (!run.up(exe, settings()))
+        return;
+    const Json& result = run.result;
+    check(result.isObject(), "initialize 的回答不是对象");
+    check(result["name"].toString() == "思源笔记搜索", "插件的名字不对");
+    run.close();
+}
+
+// The manifest details the plugin library cares about, without any host.
+void scenarioManifestDetails(const std::wstring& exe)
+{
+    const std::wstring folder = exe.substr(0, exe.find_last_of(L"\\/"));
+    const auto text = sy::readTextFile(folder + L"\\plugin.json");
+    check(text.has_value(), "plugin.json 读不到");
+    if (!text)
+        return;
+    const auto manifest = Json::parse(*text);
+    check(manifest && manifest->isObject(), "plugin.json 不是 JSON");
+    if (!manifest)
+        return;
+
+    check((*manifest)["author"].toString() == "tabortao", "author 不是 tabortao");
+    check((*manifest)["license"].toString() == "MIT", "license 不是 MIT");
+    check((*manifest)["homepage"].toString().rfind("https://", 0) == 0, "homepage 不是 https 链接");
+    const std::string minimum = (*manifest)["minWinShun"].toString();
+    check(minimum == "0.25.0", "minWinShun 不是 0.25.0");
+    check(minimum >= "0.22.0", "minWinShun 低于未审核原生要求的 0.22.0");
+
+    const std::string icon = (*manifest)["icon"].toString();
+    check(!icon.empty(), "没有顶层 icon");
+    check(icon.size() > 4 && icon.substr(icon.size() - 4) != ".svg", "icon 不能是 SVG");
+    check(::GetFileAttributesW((folder + L"\\" + winshun::wide(icon)).c_str()) != INVALID_FILE_ATTRIBUTES,
+          "icon 文件不在插件文件夹里");
+
+    check((*manifest)["settingsWindow"].toBool(), "没有开 settingsWindow");
+    check(::GetFileAttributesW((folder + L"\\README.md").c_str()) != INVALID_FILE_ATTRIBUTES,
+          "插件文件夹里没有 README.md（官方 check 要求）");
+
+    // 结果行上的动作必须声明齐：open / copy / copyref / settings
+    const auto& actions = (*manifest)["commands"].toArray().empty()
+        ? Json(Json(Json::Array {}))
+        : (*manifest)["commands"].toArray().front()["actions"];
+    bool open = false, copy = false, copyref = false, gear = false;
+    for (const Json& a : actions.isArray() ? actions.toArray() : Json::Array()) {
+        const std::string id = a["id"].toString();
+        if (id == "open")
+            open = true;
+        else if (id == "copy")
+            copy = true;
+        else if (id == "copyref")
+            copyref = true;
+        else if (id == "settings")
+            gear = true;
+    }
+    check(open && copy && copyref, "清单缺 open / copy / copyref 动作");
+    check(gear, "清单缺 settings 动作");
+}
+
 // The text helpers on their own: entities, <mark>, truncation, timestamps.
 void scenarioText(const std::wstring&)
 {
@@ -869,7 +934,15 @@ int main(int argc, char** argv)
     ::SetConsoleOutputCP(CP_UTF8);
     const std::wstring folder = argc > 1 ? winshun::wide(argv[1]) : L"tabortao.siyuan-search";
     const std::wstring exe = folder + L"\\siyuan-search.exe";
-    std::string filter = argc > 2 ? argv[2] : "";
+    bool offline = false;
+    std::string filter;
+    for (int i = 2; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--offline")
+            offline = true;
+        else
+            filter = arg;
+    }
 
     // The manifest: what Win顺 checks before it starts anything.
     const auto manifestText = sy::readTextFile(folder + L"\\plugin.json");
@@ -900,11 +973,25 @@ int main(int argc, char** argv)
         {"save", scenarioSave},       {"reset", scenarioReset}, {"test", scenarioTest},
         {"entry", scenarioEntry}, {"siyuankw", scenarioSiyuanKeyword}, {"siyuanns", scenarioSiyuanNoSpace},
         {"siyuancn", scenarioSiyuanChinese}, {"triggers", scenarioTriggerRegex},
+        {"manifestd", scenarioManifestDetails}, {"protocol", scenarioProtocol},
     };
+
+    // --offline: only what a bare Windows runner can check — no SiYuan, no
+    // network, no token. The rest needs a running SiYuan and stays local.
+    const char* const offlineOnly[] = {"manifestd", "triggers", "text", "protocol"};
 
     for (const Case& one : cases) {
         if (!filter.empty() && std::string(one.name).find(filter) == std::string::npos)
             continue;
+        if (offline) {
+            bool keep = false;
+            for (const char* name : offlineOnly) {
+                if (std::string(one.name) == name)
+                    keep = true;
+            }
+            if (!keep)
+                continue;
+        }
         const int before = failures;
         std::printf("%-12s ", one.name);
         one.run(exe);
