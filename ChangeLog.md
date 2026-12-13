@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-13
+
+### Changed
+
+- 打包恢复 zip 压缩，安装包体积从 483,160 字节回落到约 230 KB。
+- 插件图标重新量化验证后保持 256×256、1,682 字节（无需改动）。
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
@@ -74,6 +81,7 @@
 - 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。
 
 [Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.4.0...HEAD
+[0.4.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.1
 [0.4.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.0
 [0.3.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.1
 [0.3.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.0

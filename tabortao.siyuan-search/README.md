@@ -54,7 +54,7 @@
 ## 源码版本与构建方式
 
 - 源码：https://github.com/tabortao/winshun-siyuan-search （MIT）
-- 本包对应的源码版本：tag `v0.4.0`，提交见该 tag 指向的 commit
+- 本包对应的源码版本：tag `v0.4.1`，提交见该 tag 指向的 commit
 - 构建方式：GitHub Actions 在 `windows-latest` 上从该 tag 构建（`.github/workflows/release.yml`），
   本地等价步骤见仓库 `build.bat`：`cmake -S . -B build -G Ninja` + MSVC（C++17），
   产物 `siyuan-search.exe`；测试用 `build\bin\protocol-test.exe <插件文件夹>`（`--offline` 为不依赖思源的离线检查）

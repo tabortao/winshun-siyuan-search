@@ -51,13 +51,16 @@ def shipped_files(folder: Path) -> list[Path]:
 
 def pack(folder: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as z:
+    # 官方 build.py 默认“不压缩”，把 470 KB 的 exe 原样放进包里，包就是 483 KB。
+    # 这里用 DEFLATE（固定级别，同样的文件仍旧打出同样的字节）：插件库核对的是解压后的
+    # 内容、结构、大小上限和 sha256，压缩方式对它透明，下载体积却从 ~483 KB 回到 ~230 KB。
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p in shipped_files(folder):
             info = zipfile.ZipInfo(p.relative_to(folder).as_posix(), FIXED_TIME)
-            info.compress_type = zipfile.ZIP_STORED
+            info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = 0o100644 << 16
-            z.writestr(info, p.read_bytes())
+            z.writestr(info, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
 
 
 def main() -> int:
