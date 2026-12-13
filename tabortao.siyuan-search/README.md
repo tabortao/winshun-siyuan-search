@@ -40,9 +40,28 @@
 | `ui` | 用 Win顺 主程序渲染插件自己的设置窗口 |
 | `files:read` | 只读 `%USERPROFILE%\.config\siyuan\*` 与 `%USERPROFILE%\SiYuan\conf\conf.json`，用来发现端口和 token |
 
+## 联网连到哪里、发什么
+
+插件只和**本机的思源内核**说话，不连任何外部服务器：
+
+| 目标 | 地址 | 发送的内容 |
+|---|---|---|
+| 思源内核 HTTP API | `http://127.0.0.1:<端口>`（端口自动探测，默认候选 6806；可在设置里改成别的本机地址） | `POST /api/search/fullTextSearchBlock`（搜索词）、`POST /api/notebook/lsNotebooks`（取笔记本名）、`POST /api/system/version`（测试连接）；请求头带思源的 `Authorization: Token` |
+| 思源命令行 | 本机 `siyuan.exe`（`search`/`sql` 子命令） | 关键词、工作空间路径；stdout 里的 JSON 结果 |
+
+没有任何遥测、没有更新检查、不向作者或第三方发送数据。
+
+## 源码版本与构建方式
+
+- 源码：https://github.com/tabortao/winshun-siyuan-search （MIT）
+- 本包对应的源码版本：tag `v0.4.0`，提交见该 tag 指向的 commit
+- 构建方式：GitHub Actions 在 `windows-latest` 上从该 tag 构建（`.github/workflows/release.yml`），
+  本地等价步骤见仓库 `build.bat`：`cmake -S . -B build -G Ninja` + MSVC（C++17），
+  产物 `siyuan-search.exe`；测试用 `build\bin\protocol-test.exe <插件文件夹>`（`--offline` 为不依赖思源的离线检查）
+
 ## 要求与来源
 
 - Windows x64，Win顺 ≥ 0.25.0
 - 插件内含编译好的原生 exe（C++17，`siyuan-search.exe`），仅依赖系统自带的 `WINHTTP.dll` / `KERNEL32.dll` / `WS2_32.dll`
-- 源码、构建说明与完整文档：https://github.com/tabortao/winshun-siyuan-search
-- 许可证：MIT
+- 完整文档：https://github.com/tabortao/winshun-siyuan-search/tree/main/docs
+- 许可证：MIT（仓库根目录 `LICENSE`）

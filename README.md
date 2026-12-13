@@ -4,6 +4,10 @@
 
 C++17 写的原生 exe（零第三方依赖），按 Win顺 官方插件机制实现：插件文件夹 + `plugin.json` + stdin/stdout 的 JSON-RPC。
 
+## 自动构建
+
+推 `v<版本>` 标签会触发 [`.github/workflows/release.yml`](.github/workflows/release.yml)：`windows-latest` 上用 MSVC + CMake 构建、跑不依赖思源的离线测试、打包 `.wsplugin`、附到该标签的 Release，并在运行摘要里给出插件库条目。本地等价命令：`build.bat` + `build\bin\protocol-test.exe tabortao.siyuan-search --offline`。
+
 ## 功能
 
 - **触发词**：`siyuan 项目管理` / `思源 项目管理`（关键字 + 空格），或 `siyuan项目管理` / `思源项目管理`（触发词紧跟中文时由正则命中）；`sy 项目管理`、`sy项目管理` 作为老写法保留，`siyuanapi`、`system`、`sys` 这类输入不会被抢走
