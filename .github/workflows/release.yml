@@ -90,6 +90,7 @@ jobs:
           if ! gh release view "$tag" > /dev/null 2>&1; then
             # 说明用 docs/release-notes-<版本>.md；末尾补源码标签、提交与构建记录（未审核原生包的要求）
             notes="plugin/docs/release-notes-$VERSION.md"
+            [ -f "$notes" ] || notes="plugin/docs/release-notes-v$VERSION.md" # 本仓库的文件名带 v
             if [ -f "$notes" ]; then
               cp "$notes" notes.md
             else
