@@ -6,7 +6,7 @@
     "zh": "思源笔记搜索",
     "en": "SiYuan search"
   },
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": {
     "zh": "输入 siyuan / 思源 + 关键词搜思源笔记的块和文档，Enter 在思源里跳到那一块",
     "en": "Search SiYuan notes with siyuan / 思源 + words; Enter jumps to the block in SiYuan"
@@ -14,6 +14,7 @@
   "author": "tabortao",
   "homepage": "https://github.com/tabortao/winshun-siyuan-search",
   "license": "MIT",
+  "icon": "icon.png",
   "minWinShun": "0.25.0",
   "runtime": {
     "mode": "resident",

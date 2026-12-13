@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- 新增 GitHub Actions 自动构建与发布：推 `v<版本>` 标签即构建、跑离线测试、打包并附到该标签的 Release。
+- 新增离线测试模式（`protocol-test --offline`），CI 无需思源即可验证清单、触发词正则、文本处理与协议握手。
+- 新增插件图标（`icon.png`），并在清单里声明。
+
+### Changed
+
+- 打包改用仓库内的 `tools/pack.py`，按官方 `tools/build.py` 的规则产出 `.wsplugin`，并用官方 `check.py` 校验。
+- 插件包内 README 补齐联网地址与发送内容、源码版本、构建方式三节。
+- 版本升到 0.4.0（清单、exe 版本信息）。
+
 ## [0.3.1] - 2026-12-12
 
 ### Added
@@ -59,6 +73,7 @@
 
 - 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。
 
-[Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.0
 [0.3.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.1
 [0.3.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.0
