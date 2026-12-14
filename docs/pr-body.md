@@ -1,21 +1,29 @@
-更新 `plugins/tabortao.siyuan-search.json` 到 0.4.2（只改这一个文件，未动其他条目）。该插件已在 PR #78 首次收录（0.4.1），本次是版本更新。
+## 这个 PR 做什么
 
-## 插件是什么
+更新 `plugins/tabortao.siyuan-search.json` 到 0.4.2（该插件此前经 PR #78 首次收录为 0.4.1，本次是版本更新，只改这一个文件）。
+仓库：https://github.com/tabortao/winshun-siyuan-search
 
-在 Win顺 里输入 `siyuan 关键词`（或 `思源 关键词`）搜索思源笔记（SiYuan）的块与文档：Enter 用 `siyuan://blocks/<id>` 跳到那一块，Ctrl+Enter 复制正文，Shift+Enter 复制块引用 `((块ID "标题"))`，内容面板显示块全文。老写法 `sy 关键词` 仍可用，但 `sy` 不再占用关键字（`siyuanapi`、`system` 这类输入不会被抢走）。
+在 Win顺 里输入 `siyuan 关键词`（或 `思源 关键词`）搜索思源笔记（SiYuan）的块与文档；Enter 用 `siyuan://blocks/<id>` 跳到那一块，Ctrl+Enter 复制正文，Shift+Enter 复制块引用。搜索以思源内核 HTTP API 为主、`siyuan.exe search` 为后备，端口 / token / 工作空间自动探测。
 
-## 0.4.2 改了什么
+## 自查
 
-修复 6 个问题，其中前三条与安全直接相关：
+- [x] 插件在我自己的公开仓库里，正式发布的 Release 上有 `<id>-<版本>.wsplugin`（用 [template/release.yml](https://github.com/LingCore/WinShun-plugins/blob/main/template/release.yml) 发最省事）
+- [x] `plugins/<id>.json` 是 `python tools/entry.py <包的网址>` 生成的，或者从发布工作流的运行摘要里复制的，生成的字段没有手改
+- [x] 这个 PR 只改了 `plugins/<id>.json`（老插件：只改了 `legacy/<id>/` 里的文件，并且升了 `version`）
+- [x] 插件仓库里有 `README.md`：它做什么、要哪些权限、为什么要
+- [x] 只申请用得到的权限；`network`、`processes`、`files:write` 等我在 README 里解释了
+- [x] 我在 Win顺 里试过了（或用 `wsbench --plugin <文件夹> --query "..."`），能出结果、Enter 能用
+- [x] `plugin.json` 里写了 `author` 和 `license`，代码我有权按这个许可证放出来
 
-- 查找 `siyuan.exe` 只查 `%LOCALAPPDATA%` 与 `%PROGRAMFILES%`，删掉了 C:–H: 盘扫描：插着 U 盘、或别人能在某个盘根目录建文件夹时，不会再启动那里的 exe。
-- 从本机 `conf.json` 自动读到的 API token 只发给本机地址（127.0.0.0/8、localhost、::1）；填了别的电脑的地址时不再发送。
-- 命令行后备把搜索词放在 `--` 之后，以 `-` 开头的词不会被当成选项。
-- 设置窗口的版本号改为读 exe 自己的 VERSIONINFO，不再停留在旧号。
-- 设置窗口线程与搜索线程共用的连接缓存加锁，两者同时使用不再有数据竞争。
-- 插件库的“更新内容”改为简短中英双语，且不再写会过期的包大小。
+补充说明：
 
-## 权限与理由
+- Release 是正式发布（非 draft、非 prerelease），包由 `.github/workflows/release.yml` 在 windows-latest 上构建、跑离线测试后打包上传，构建记录见下。
+- 条目由 `tools/entry.py` 对 Release 资产生成，`version`/`size`/`sha256`/`url` 都来自包本身；`review: unreviewed-native` 由工具按“含 exe/dll”自动加上。
+- 0.4.1 起这个插件就是本机日常在用的版本；0.4.2 在本机跑通 `protocol-test` 22 个场景（含真实思源），并已装回本机插件目录。
+
+## 权限
+
+`network`、`processes`、`ui`、`files:read`（与 `plugin.json` 的 `permissions` 一致）。
 
 | 权限 | 为什么需要 |
 |---|---|
@@ -24,18 +32,20 @@
 | `ui` | 用 Win顺 主程序渲染插件自己的设置窗口 |
 | `files:read` | 只读 `%USERPROFILE%\.config\siyuan\*` 与工作空间的 `conf\conf.json`，用于发现端口、token 与工作空间 |
 
-## 联网与数据
+## 0.4.2 改了什么
 
-只与**本机**通信，不连任何外部服务器：内核 API（`POST /api/search/fullTextSearchBlock`、`/api/notebook/lsNotebooks`、`/api/system/version`，请求头带思源的 `Authorization: Token`）与本机 `siyuan.exe` 的 `search`/`sql` 子命令。
+- 查找 `siyuan.exe` 只查 `%LOCALAPPDATA%` 与 `%PROGRAMFILES%`，删掉 C:–H: 盘扫描：不会再启动 U 盘或别人在盘根目录放的 exe。
+- 从本机 `conf.json` 自动读到的 token 只发给本机地址（127.0.0.0/8、localhost、::1）；填了别的电脑地址时不发送。
+- 命令行后备把搜索词放在 `--` 之后，以 `-` 开头的词不会被当成选项。
+- 设置窗口版本号改为读 exe 自己的 VERSIONINFO；设置窗口与搜索线程共用的缓存加锁。
 
 ## 包与来源
 
 - Release：https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.2
-- 包：`tabortao.siyuan-search-0.4.2.wsplugin`，228,385 字节
-- SHA256：`122f88b823a7c166b05652ce2e5e709ff1240a6e2eb6ba0fbde5b1669f7616fe`
+- 包：`tabortao.siyuan-search-0.4.2.wsplugin`，228,385 字节，SHA256 `122f88b823a7c166b05652ce2e5e709ff1240a6e2eb6ba0fbde5b1669f7616fe`
 - 源码：tag `v0.4.2`，提交 `bde8f9d42000277b0ce2e97b6873dd44ea09ef8f`
-- 构建：GitHub Actions（`.github/workflows/release.yml`，windows-latest + MSVC + CMake + Ninja），构建记录 https://github.com/tabortao/winshun-siyuan-search/actions/runs/49187907273
-- 本地等价构建：`build.bat`；测试：`protocol-test` 22 个场景全通过（其中 `--offline` 4 项在 CI 跑）
+- 构建记录：https://github.com/tabortao/winshun-siyuan-search/actions/runs/49187907273
+- 依赖：仅系统自带 `WINHTTP.dll` / `KERNEL32.dll` / `WS2_32.dll`，C++17 静态 CRT
 
 ## 条目 JSON
 
@@ -87,10 +97,6 @@
   }
 }
 ```
-
-## 未审核原生
-
-包内含 `siyuan-search.exe`（C++17，静态 CRT，仅依赖 `WINHTTP.dll` / `KERNEL32.dll` / `WS2_32.dll`），`entry.py` 已自动标上 `review: "unreviewed-native"`。源码公开、带 MIT 许可证、构建记录在 Actions 上可查；这只是未审核标记，不代表安全认证。
 
 ## 校验
 
