@@ -26,8 +26,8 @@
 ## 搜索怎么走
 
 1. **主路径**：思源内核 HTTP API `POST /api/search/fullTextSearchBlock`（只读）。
-2. **后备**：`siyuan.exe search <关键词> -w <工作空间> -f json`，直接读工作空间数据库，思源没开时也能搜。
-3. **自动探测**：内核端口（`~/.config/siyuan/port.json` 里活着的进程端口，再试 6806）、token（`<工作空间>/conf/conf.json` 的 `api.token`）、工作空间（`~/.config/siyuan/workspace.json`）、`siyuan.exe`（PATH 与各盘 `Program Files/SiYuan/resources/kernel/`）。也可以在上面的设置窗口里手工指定，填了就优先。
+2. **后备**：`siyuan.exe search -w <工作空间> -f json -- <关键词>`，直接读工作空间数据库，思源没开时也能搜；搜索词放在 `--` 之后，以 `-` 开头的词不会被当成选项。
+3. **自动探测**：内核端口（`~/.config/siyuan/port.json` 里活着的进程端口，再试 6806）、token（`<工作空间>/conf/conf.json` 的 `api.token`）、工作空间（`~/.config/siyuan/workspace.json`）、`siyuan.exe`（PATH、`%LOCALAPPDATA%\Programs\SiYuan`、`%PROGRAMFILES%\SiYuan` —— 不扫盘符，`D:` 这类盘上的同名目录不会被启动）。也可以在上面的设置窗口里手工指定，填了就优先。
 
 搜索范围是块的全文索引，不搜附件/PDF 内容，不支持查询语法。
 
@@ -46,15 +46,18 @@
 
 | 目标 | 地址 | 发送的内容 |
 |---|---|---|
-| 思源内核 HTTP API | `http://127.0.0.1:<端口>`（端口自动探测，默认候选 6806；可在设置里改成别的本机地址） | `POST /api/search/fullTextSearchBlock`（搜索词）、`POST /api/notebook/lsNotebooks`（取笔记本名）、`POST /api/system/version`（测试连接）；请求头带思源的 `Authorization: Token` |
+| 思源内核 HTTP API | `http://127.0.0.1:<端口>`（端口自动探测，默认候选 6806；也可在设置里填别的地址） | `POST /api/search/fullTextSearchBlock`（搜索词）、`POST /api/notebook/lsNotebooks`（取笔记本名）、`POST /api/system/version`（测试连接）；请求头带思源的 `Authorization: Token` |
 | 思源命令行 | 本机 `siyuan.exe`（`search`/`sql` 子命令） | 关键词、工作空间路径；stdout 里的 JSON 结果 |
+
+填了别的电脑的地址时，**从本机 `conf.json` 读到的 token 不会发过去**（只有自己填的 token 才会发到那个地址）——
+换机器请在那个地址对应的思源里复制 token 填进来。
 
 没有任何遥测、没有更新检查、不向作者或第三方发送数据。
 
 ## 源码版本与构建方式
 
 - 源码：https://github.com/tabortao/winshun-siyuan-search （MIT）
-- 本包对应的源码版本：tag `v0.4.1`，提交见该 tag 指向的 commit
+- 本包对应的源码版本：tag `v0.4.2`，提交见该 tag 指向的 commit
 - 构建方式：GitHub Actions 在 `windows-latest` 上从该 tag 构建（`.github/workflows/release.yml`），
   本地等价步骤见仓库 `build.bat`：`cmake -S . -B build -G Ninja` + MSVC（C++17），
   产物 `siyuan-search.exe`；测试用 `build\bin\protocol-test.exe <插件文件夹>`（`--offline` 为不依赖思源的离线检查）

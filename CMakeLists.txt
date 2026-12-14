@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(tabortao_siyuan_search VERSION 0.4.1 LANGUAGES CXX RC)
+project(tabortao_siyuan_search VERSION 0.4.2 LANGUAGES CXX RC)
 
 set(PROJECT_AUTHOR "tabortao")
 set(PROJECT_HOMEPAGE "https://github.com/tabortao/winshun-siyuan-search")
@@ -35,7 +35,7 @@ target_include_directories(siyuan_core PUBLIC src third_party)
 target_link_libraries(siyuan_core PUBLIC winhttp)
 
 add_executable(siyuan-search src/main.cpp src/version.rc)
-target_link_libraries(siyuan-search PRIVATE siyuan_core)
+target_link_libraries(siyuan-search PRIVATE siyuan_core version)
 
 # protocol-test drives the exe over the same pipes Win顺 uses.
 add_executable(protocol-test tools/protocol-test.cpp)

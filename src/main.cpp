@@ -15,6 +15,7 @@
 #include <atomic>
 #include <condition_variable>
 #include <deque>
+#include <iterator>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -28,7 +29,37 @@ namespace {
 const char* ICON = "ph:notebook";
 const char* WARN = "ph:warning";
 const char* GEAR = "ph:gear";
-const char* VERSION = "0.3.0";
+
+// The version shown in the window is the one in the exe's own VERSIONINFO, so it
+// can never fall behind version.rc again (it once said 0.3.0 for three releases).
+std::string ownVersion()
+{
+    wchar_t path[MAX_PATH * 2];
+    const DWORD n = ::GetModuleFileNameW(nullptr, path, static_cast<DWORD>(std::size(path)));
+    if (n == 0 || n >= std::size(path))
+        return {};
+    DWORD size = ::GetFileVersionInfoSizeW(path, nullptr);
+    if (size == 0)
+        return {};
+    std::vector<char> buffer(size);
+    if (!::GetFileVersionInfoW(path, 0, size, buffer.data()))
+        return {};
+    VS_FIXEDFILEINFO* info = nullptr;
+    UINT infoSize = 0;
+    if (!::VerQueryValueW(buffer.data(), L"\\", reinterpret_cast<void**>(&info), &infoSize)
+        || info == nullptr || infoSize < sizeof(VS_FIXEDFILEINFO))
+        return {};
+    const unsigned major = HIWORD(info->dwProductVersionMS);
+    const unsigned minor = LOWORD(info->dwProductVersionMS);
+    const unsigned patch = HIWORD(info->dwProductVersionLS);
+    return std::to_string(major) + "." + std::to_string(minor) + "." + std::to_string(patch);
+}
+
+const std::string& version()
+{
+    static const std::string value = ownVersion();
+    return value;
+}
 
 const char* BACKEND_LABEL_API = "思源内核 API";
 const char* BACKEND_LABEL_CLI = "siyuan 命令行";
@@ -217,6 +248,8 @@ winshun::Json kvItems(const sy::Conn& conn, const std::string& backend)
     }
     if (conn.token.empty())
         add("token", "没有（API 会返回 401）", "warn");
+    else if (!conn.explicitToken && !sy::isLoopbackAddress(conn.base))
+        add("token", "来自 conf.json，只发给本机；这个地址不发", "warn");
     else
         add("token", conn.explicitToken ? "设置里填的" : "来自 conf.json", "default");
     add("工作空间", conn.workspace, conn.workspace.empty() ? "warn" : "default");
@@ -646,7 +679,7 @@ private:
         return winshun::Json(winshun::Json::Object {
             {"id", winshun::Json("main")},
             {"title", winshun::Json("思源笔记搜索 · 设置")},
-            {"subtitle", winshun::Json(std::string("tabortao.siyuan-search ") + VERSION)},
+            {"subtitle", winshun::Json(std::string("tabortao.siyuan-search ") + version())},
             {"icon", winshun::Json(ICON)},
             {"width", winshun::Json(760)},
             {"height", winshun::Json(640)},

@@ -97,14 +97,14 @@ jobs:
               echo "Win顺 设置 → 插件 → 从压缩包安装，选 \`$FILE\`。" > notes.md
             fi
             {
+              # 这四行是给看 Release 页的人的；entry.py 会把“源码：”“Source:”和 sha256 开头的行
+              # 从插件库的“更新内容”里去掉，所以更新说明只留下上面那份短的中英文。
               echo
-              echo "## 源码与构建"
+              echo "源码：\`$tag\` @ \`$GITHUB_SHA\`，构建日志 $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
               echo
-              echo "- 源码标签：\`$tag\`，提交 \`$GITHUB_SHA\`"
-              echo "- 构建：GitHub Actions（本仓库 \`.github/workflows/release.yml\`，windows-latest + MSVC + CMake + Ninja）"
-              echo "- 构建记录：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-              echo "- 本地等价构建：\`build.bat\`（CMake + MSVC）；测试 \`build/bin/protocol-test.exe tabortao.siyuan-search\`"
-              echo "- 包：\`$FILE\`，sha256 \`$SHA\`"
+              echo "Source: \`$tag\` @ \`$GITHUB_SHA\`, build log $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              echo
+              echo "sha256 \`$SHA\`（\`$FILE\`，构建：Actions windows-latest + MSVC + CMake + Ninja；本地等价 \`build.bat\`）"
             } >> notes.md
             gh release create "$tag" --verify-tag --title "$NAME $VERSION" --notes-file notes.md
           fi

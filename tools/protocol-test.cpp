@@ -768,6 +768,15 @@ void scenarioText(const std::wstring&)
     check(sy::when("20261211092946") == "2026-12-11 09:29", "when 格式化不对");
     check(sy::when("nope").empty(), "when 把不是时间的东西当成了时间");
     check(sy::trim("  a  ") == "a", "trim 不对");
+
+    // The token read from conf.json must never travel to another machine.
+    check(sy::isLoopbackAddress("http://127.0.0.1:8263"), "127.0.0.1 没被当成本机");
+    check(sy::isLoopbackAddress("http://127.5.6.7:6806"), "127.0.0.0/8 里别的地址没被当成本机");
+    check(sy::isLoopbackAddress("http://localhost:6806"), "localhost 没被当成本机");
+    check(sy::isLoopbackAddress("http://[::1]:6806"), "::1 没被当成本机");
+    check(!sy::isLoopbackAddress("http://192.168.1.9:6806"), "局域网地址被当成了本机");
+    check(!sy::isLoopbackAddress("https://notes.example.com"), "外部域名被当成了本机");
+    check(!sy::isLoopbackAddress("http://127.0.0.1.evil.com:6806"), "伪装成本机的域名被放过了");
 }
 
 // The card's 「设置」 button: showSettings must lead to a host-rendered window

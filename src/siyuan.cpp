@@ -381,13 +381,10 @@ std::string cliPath(const std::string& setting)
         > 0)
         return winshun::utf8(std::wstring(found));
 
-    const std::wstring relative = L"\\Program Files\\SiYuan\\resources\\kernel\\siyuan.exe";
-    for (wchar_t letter = L'C'; letter <= L'H'; ++letter) {
-        const std::wstring path = std::wstring(1, letter) + L":" + relative;
-        if (isFile(path))
-            return winshun::utf8(path);
-    }
-
+    // Only the places the user installed SiYuan into, taken from the environment:
+    // LOCALAPPDATA (a per-user install) first, then PROGRAMFILES. Scanning drive
+    // letters found whatever sat in D:\Program Files\SiYuan — a folder anybody
+    // who can write to D:\ could create, or worse a USB stick.
     struct Env {
         const wchar_t* name;
         std::vector<std::wstring> subdirs;
@@ -395,7 +392,6 @@ std::string cliPath(const std::string& setting)
     const std::vector<Env> envs = {
         {L"LOCALAPPDATA", {L"\\Programs\\SiYuan", L"\\SiYuan"}},
         {L"PROGRAMFILES", {L"\\SiYuan"}},
-        {L"PROGRAMFILES(X86)", {L"\\SiYuan"}},
     };
     for (const Env& env : envs) {
         wchar_t root[32768];
@@ -520,6 +516,59 @@ bool splitBase(const std::string& base, std::string& host, int& port)
     return !host.empty();
 }
 
+// Is this address this machine? The token read out of conf.json belongs to the
+// local kernel; sending it to whatever address the user typed would hand it to
+// another computer.
+bool isLoopbackHost(const std::string& host)
+{
+    std::string lower;
+    lower.reserve(host.size());
+    for (char ch : host)
+        lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(ch))));
+    if (lower == "localhost" || lower == "127.0.0.1" || lower == "::1" || lower == "[::1]")
+        return true;
+    // 127.0.0.0/8 is the whole loopback range, but only as a plain IPv4 literal:
+    // "127.0.0.1.example.com" is somebody else's machine.
+    int parts = 0;
+    bool digitsOnly = true;
+    std::size_t i = 0;
+    while (i < lower.size()) {
+        std::size_t j = i;
+        while (j < lower.size() && lower[j] >= '0' && lower[j] <= '9')
+            ++j;
+        if (j == i || j - i > 3)
+            digitsOnly = false;
+        ++parts;
+        if (j < lower.size() && lower[j] == '.')
+            ++j;
+        else if (j < lower.size())
+            digitsOnly = false;
+        if (j == i)
+            break;
+        i = j;
+        if (i == lower.size())
+            break;
+    }
+    if (digitsOnly && parts == 4 && lower.rfind("127.", 0) == 0)
+        return true;
+    return false;
+}
+
+// The token to send to `base`: a token the user typed goes anywhere (that is
+// what they asked for); one read from conf.json only goes to this machine.
+std::string tokenFor(const Conn& conn, const std::string& base)
+{
+    if (conn.token.empty())
+        return {};
+    if (conn.explicitToken)
+        return conn.token;
+    std::string host;
+    int port = 0;
+    if (!splitBase(base, host, port))
+        return {};
+    return isLoopbackHost(host) ? conn.token : std::string();
+}
+
 // The kernel is on this machine, so no proxy: WINHTTP_ACCESS_TYPE_NO_PROXY.
 bool httpPost(const std::string& url, const std::string& payload, const std::string& token,
               int timeoutMs, HttpResponse& out, std::string& why)
@@ -619,7 +668,7 @@ bool apiCall(const Conn& conn, const std::string& path, const Json& payload, int
 {
     HttpResponse response;
     std::string why;
-    if (!httpPost(conn.base + path, payload.dump(), conn.token, timeoutMs, response, why)) {
+    if (!httpPost(conn.base + path, payload.dump(), tokenFor(conn, conn.base), timeoutMs, response, why)) {
         error = {Kind::Unreachable, "连不上思源内核", conn.base + "（" + why + "）"};
         return false;
     }
@@ -797,6 +846,14 @@ Cache& cache()
     return value;
 }
 
+// The settings window runs on its own thread and asks for the same connection
+// the search thread is using, so both caches below have exactly one lock.
+std::mutex& cacheMutex()
+{
+    static std::mutex value;
+    return value;
+}
+
 struct BooksCache {
     std::map<std::string, std::string> names;
     std::chrono::steady_clock::time_point at{};
@@ -845,7 +902,7 @@ Conn build(const Json& settings)
             && !tcpAccept(host, port, conn.explicitBase ? 300 : 40))
             continue; // nothing listens: no point asking WinHTTP, which waits seconds
         const auto t0 = std::chrono::steady_clock::now();
-        const bool ok = probe(candidate, conn.token);
+        const bool ok = probe(candidate, tokenFor(conn, candidate));
         const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                  std::chrono::steady_clock::now() - t0).count();
         winshun::debug("siyuan: probe " + candidate + (ok ? " ok " : " - ") + std::to_string(ms) + " ms");
@@ -855,7 +912,11 @@ Conn build(const Json& settings)
         }
     }
     winshun::debug("siyuan: base=" + (conn.base.empty() ? "(none)" : conn.base)
-                   + " token=" + (conn.token.empty() ? "(none)" : "(set)")
+                   + " token="
+                   + (conn.token.empty()
+                          ? "(none)"
+                          : tokenFor(conn, conn.base).empty() ? "(read from conf.json, not sent to this address)"
+                                                               : "(set)")
                    + " workspace=" + (conn.workspace.empty() ? "(none)" : conn.workspace)
                    + " cli=" + (conn.cli.empty() ? "(none)" : conn.cli));
     return conn;
@@ -864,9 +925,12 @@ Conn build(const Json& settings)
 std::map<std::string, std::string> notebooksApi(const Conn& conn, int timeoutMs)
 {
     auto& store = books();
-    const auto now = std::chrono::steady_clock::now();
-    if (!store.names.empty() && now - store.at < BOOKS_TTL)
-        return store.names;
+    {
+        const std::lock_guard<std::mutex> lock(cacheMutex());
+        const auto now = std::chrono::steady_clock::now();
+        if (!store.names.empty() && now - store.at < BOOKS_TTL)
+            return store.names;
+    }
     Json answer;
     Error error;
     std::map<std::string, std::string> names;
@@ -877,8 +941,11 @@ std::map<std::string, std::string> notebooksApi(const Conn& conn, int timeoutMs)
                 names[id] = plain(book["name"].toString());
         }
     }
-    store.names = names;
-    store.at = now;
+    {
+        const std::lock_guard<std::mutex> lock(cacheMutex());
+        store.names = names;
+        store.at = std::chrono::steady_clock::now();
+    }
     return names;
 }
 
@@ -914,15 +981,18 @@ bool cliSearch(const Conn& conn, const std::string& keyword, int limit, int time
                std::vector<Json>& blocks, long long& total, Error& error)
 {
     const std::wstring exe = winshun::wide(conn.cli);
+    // Flags first, then `--`, then the words: a query that starts with '-' would
+    // otherwise be read as yet another option.
     const std::vector<std::wstring> args = {
         L"search",
-        winshun::wide(keyword),
         L"-w",
         winshun::wide(conn.workspace),
         L"-f",
         L"json",
         L"-s",
         std::to_wstring(limit),
+        L"--",
+        winshun::wide(keyword),
     };
     std::string out, err;
     DWORD code = 0;
@@ -999,6 +1069,13 @@ std::vector<Row> rows(const std::vector<Json>& blocks, const std::map<std::strin
 
 } // namespace
 
+bool isLoopbackAddress(const std::string& base)
+{
+    std::string host;
+    int port = 0;
+    return splitBase(base, host, port) && isLoopbackHost(host);
+}
+
 // ---------------------------------------------------------------- test
 
 Test test(const Json& settings)
@@ -1010,7 +1087,8 @@ Test test(const Json& settings)
         HttpResponse response;
         std::string why;
         const auto t0 = std::chrono::steady_clock::now();
-        const bool sent = httpPost(out.conn.base + "/api/system/version", "{}", out.conn.token, 900,
+        const bool sent = httpPost(out.conn.base + "/api/system/version", "{}",
+                                   tokenFor(out.conn, out.conn.base), 900,
                                    response, why);
         out.api.ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                          std::chrono::steady_clock::now() - t0).count();
@@ -1072,17 +1150,27 @@ Conn connection(const Json& settings, bool refresh)
     const std::string key = settingText(settings, "apiUrl") + "\n" + settingText(settings, "token") + "\n"
         + settingText(settings, "workspace") + "\n" + settingText(settings, "cliPath");
     auto& store = cache();
-    const auto now = std::chrono::steady_clock::now();
-    if (!refresh && !store.key.empty() && store.key == key && now - store.at < CONN_TTL)
-        return store.conn;
-    store.conn = build(settings);
-    store.key = key;
-    store.at = now;
-    return store.conn;
+    {
+        const std::lock_guard<std::mutex> lock(cacheMutex());
+        const auto now = std::chrono::steady_clock::now();
+        if (!refresh && !store.key.empty() && store.key == key && now - store.at < CONN_TTL)
+            return store.conn;
+    }
+    // Probing happens outside the lock: two threads may do it at the same time,
+    // which only costs one extra request, and neither blocks the other.
+    Conn built = build(settings);
+    {
+        const std::lock_guard<std::mutex> lock(cacheMutex());
+        store.conn = built;
+        store.key = key;
+        store.at = std::chrono::steady_clock::now();
+    }
+    return built;
 }
 
 void forget()
 {
+    const std::lock_guard<std::mutex> lock(cacheMutex());
     auto& store = cache();
     store.key.clear();
     store.at = {};

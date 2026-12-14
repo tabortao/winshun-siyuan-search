@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-13
+
+### Fixed
+
+- 查找 `siyuan.exe` 只查 `%LOCALAPPDATA%` 与 `%PROGRAMFILES%`，不再扫盘符。
+- 从 `conf.json` 读到的 token 只发给本机地址。
+- 命令行后备的搜索词放在 `--` 之后，`-` 开头的词不会被当成选项。
+- 设置窗口的版本号改为读 exe 自己的版本信息。
+- 设置窗口与搜索线程共用的连接缓存加锁。
+- 插件库的更新说明改为中英文分开、不写会过期的包大小。
+
 ## [0.4.1] - 2026-12-13
 
 ### Changed
@@ -81,6 +92,7 @@
 - 该版本的 Python 实现已在 0.2.0 被 C++ 实现完全取代并移除。
 
 [Unreleased]: https://github.com/tabortao/winshun-siyuan-search/compare/v0.4.0...HEAD
+[0.4.2]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.2
 [0.4.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.1
 [0.4.0]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.4.0
 [0.3.1]: https://github.com/tabortao/winshun-siyuan-search/releases/tag/v0.3.1

@@ -92,6 +92,9 @@ std::string cliPath(const std::string& setting);
 // Probe-and-cache: ports, token and paths rarely change between keystrokes.
 Conn connection(const winshun::Json& settings, bool refresh = false);
 void forget();
+// Is this address this machine (localhost, 127.0.0.0/8, ::1)? Only there does
+// the token read from conf.json get sent.
+bool isLoopbackAddress(const std::string& base);
 
 // settings helpers (values arrive as JSON from the host)
 std::string settingText(const winshun::Json& settings, const char* key);
